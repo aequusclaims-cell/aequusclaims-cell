@@ -1,0 +1,17 @@
+/about.html        /#about     301!
+/about             /#about     301!
+/services.html     /#repair    301!
+/services          /#repair    301!
+/why.html          /#about     301!
+/why               /#about     301!
+/contact.html      /#contact   301!
+/contact           /#contact   301!
+/blog.html         /           301!
+/blog              /           301!
+/estimates         /#repair    301!
+/book-appointment  /#contact   301!
+/new-page          /           301!
+/do-you-have-any-children-that-you-love.html  /  301!
+/the-labor-rate-fight.html                    /  301!
+/the-one-thing-that-flipped-my-claims.html    /  301!
+/why-outsource-estimates.html                 /  301!
