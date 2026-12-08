@@ -381,8 +381,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--co);outline:none;box-
     <div class="f"><label for="files">Insurance estimate or valuation</label><input id="files" name="insurance_estimate" type="file" multiple accept=".pdf,image/*"></div>
     <div class="f"><label for="files2">Shop's estimate</label><input id="files2" name="shop_estimate" type="file" multiple accept=".pdf,image/*"></div>
     <div class="f w"><label for="files3">Other documents or photos <span class="hint">Optional: supplements, denial letters, damage photos</span></label><input id="files3" name="other_documents" type="file" multiple accept=".pdf,image/*"></div>
-    <p class="hint f w" style="margin:-4px 0 0">PDF or photos. You can pick more than one file in each box, up to 10 files total.</p>
+    <p class="hint f w" style="margin:-4px 0 0">PDF or photos. You can pick more than one file in each box, up to 10 files and 25 MB total.</p>
     <div class="f w"><label for="msg">What happened?</label><textarea id="msg" name="message" placeholder="What the insurer offered, what the shop billed, and anything they told you."></textarea></div>
+    <div style="position:absolute;left:-9999px" aria-hidden="true"><label for="website">Leave this blank</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
     <button class="btn" type="submit" style="grid-column:1/-1">Send for review</button>
     <p class="status" id="status" role="status" aria-live="polite"></p>
   </form>
@@ -404,8 +405,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--co);outline:none;box-
 
 <script>
 {
-  // Formspree form: delivers to oscar@aequusclaims.com
-  const FORM_ENDPOINT = 'https://formspree.io/f/mbgylvej';
+  // Google Apps Script web app: saves files to Drive, logs to the Intake sheet, emails oscar@aequusclaims.com.
+  // Paste the Web app URL between the quotes. Until then the form uses Formspree.
+  const GOOGLE_INTAKE_URL = 'https://script.google.com/macros/s/AKfycby9lkJwRh0zfRHivDKOsVJx3VukZwf3jl-QA9YLTBaNbZ4pWJd8avODlT8o58gm6vtvRA/exec';
+  const FORMSPREE_URL = 'https://formspree.io/f/mbgylvej';
+  const MAX_TOTAL_MB = 25;
   const form = document.getElementById('intake');
   const status = document.getElementById('status');
   const sel = document.getElementById('case');
@@ -414,20 +418,31 @@ input:focus,select:focus,textarea:focus{border-color:var(--co);outline:none;box-
   sel.addEventListener('change', sync);
   document.querySelectorAll('[data-case]').forEach(a => a.addEventListener('click', () => { sel.value = map[a.dataset.case]; sync(); }));
   const fallback = 'Your request could not be sent from this page. Call or text 972-998-0189, or email oscar@aequusclaims.com with your estimate attached.';
+  const boxes = [['files','Insurance estimate'],['files2','Shop estimate'],['files3','Other']];
+  const toBase64 = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
   form.addEventListener('submit', async e => {
     e.preventDefault();
     status.className = 'status'; status.textContent = '';
     const missing = ['name','phone','email'].filter(id => !document.getElementById(id).value.trim());
     if (missing.length) { status.className = 'status err'; status.textContent = 'Add your name, phone and email so I can reach you.'; document.getElementById(missing[0]).focus(); return; }
-    const nFiles = ['files','files2','files3'].reduce((n,id) => n + document.getElementById(id).files.length, 0);
-    if (nFiles > 10) { status.className = 'status err'; status.textContent = 'Attach up to 10 files. Email any extras to oscar@aequusclaims.com.'; return; }
-    if (!FORM_ENDPOINT) { status.className = 'status err'; status.textContent = fallback; return; }
-    const btn = form.querySelector('button'); btn.disabled = true; btn.textContent = 'Sending…';
+    const picked = boxes.flatMap(([id, group]) => Array.from(document.getElementById(id).files).map(f => ({f, group})));
+    if (picked.length > 10) { status.className = 'status err'; status.textContent = 'Attach up to 10 files. Email any extras to oscar@aequusclaims.com.'; return; }
+    const totalMB = picked.reduce((n, p) => n + p.f.size, 0) / 1048576;
+    if (totalMB > MAX_TOTAL_MB) { status.className = 'status err'; status.textContent = 'Your files add up to ' + totalMB.toFixed(1) + ' MB. Keep them under ' + MAX_TOTAL_MB + ' MB, or email the larger ones to oscar@aequusclaims.com.'; return; }
+    const btn = form.querySelector('button'); btn.disabled = true; btn.textContent = picked.length ? 'Uploading files…' : 'Sending…';
     try {
-      const fd = new FormData(form);
-      fd.append('_subject', 'New Aequus intake: ' + sel.value + ' from ' + document.getElementById('name').value.trim());
-      const r = await fetch(FORM_ENDPOINT, { method: 'POST', body: fd, headers: { Accept: 'application/json' } });
-      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error((j.errors || []).map(x => x.message).join(' ') || r.status); }
+      if (GOOGLE_INTAKE_URL) {
+        const data = Object.fromEntries(Array.from(new FormData(form)).filter(([k, v]) => typeof v === 'string'));
+        data.files = await Promise.all(picked.map(async p => ({ name: p.f.name, type: p.f.type, group: p.group, data: await toBase64(p.f) })));
+        const r = await fetch(GOOGLE_INTAKE_URL, { method: 'POST', body: JSON.stringify(data) });
+        const j = await r.json();
+        if (!j.ok) throw new Error(j.error || 'failed');
+      } else {
+        const fd = new FormData(form);
+        fd.append('_subject', 'New Aequus intake: ' + sel.value + ' from ' + document.getElementById('name').value.trim());
+        const r = await fetch(FORMSPREE_URL, { method: 'POST', body: fd, headers: { Accept: 'application/json' } });
+        if (!r.ok) throw new Error(r.status);
+      }
       form.reset(); sync();
       status.className = 'status ok'; status.textContent = 'Sent. I\'ll review it and get back to you, usually within one business day.';
       btn.textContent = 'Sent';
