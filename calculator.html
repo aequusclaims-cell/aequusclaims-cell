@@ -284,8 +284,8 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-inner-spin-button,in
 
 <script>
 {
-  // Same Google Apps Script endpoint the old calculator used (saves leads to the sheet, sends the results email, serves national averages).
-  const SHEET_URL = 'https://script.google.com/macros/s/AKfycbzdGmIDM7XIBsrw46AZM9IKsE6rVuQZFJms_QeEUjhxWjYXvFn3mKNRoWDUfjbe-x5ZRg/exec';
+  // Google Apps Script web app: saves leads to the Leads sheet, emails results, serves national averages only.
+  const SHEET_URL = 'https://script.google.com/macros/s/AKfycbykdQBOBBY0cc9_atr9_FB1RjXmGKeqGtJ-ehBjgUMMUQOs1-EsGKr3YB65ts8m3T6l/exec';
 
   // [id, label, sublabel, prefix, suffix, default]
   const GROUPS = [
@@ -341,7 +341,7 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-inner-spin-button,in
   const whole = n => '$' + Math.round(n).toLocaleString('en-US');
   const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
 
-  let door = 0, hours = 0, unlocked = false;
+  let door = 0, hours = 0, baseRate = 0, monthly = 0, unlocked = false;
   try { unlocked = localStorage.getItem('aequusCalcEmail') === '1'; } catch (e) {}
 
   function calc() {
@@ -357,6 +357,7 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-inner-spin-button,in
     const tc = fac + lab + ov + env + train + cap;
     hours = v('billableTechs') * hrs * days * (v('utilRate')/100);
     const base = hours > 0 ? tc/hours : 0;
+    baseRate = base; monthly = tc;
     const margin = v('profitMargin');
     door = (margin < 100 && base > 0) ? base/(1 - margin/100) : base;
     const rev = door*hours, profit = rev - tc;
@@ -407,7 +408,7 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-inner-spin-button,in
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.className += ' err'; msg.textContent = 'Enter a valid email address to see your results.'; document.getElementById('inlineEmail').focus(); return; }
     if (!(door > 0 && hours > 0)) { msg.className += ' err'; msg.textContent = 'Fill in your costs, billable technicians and hours above first.'; document.getElementById('rent').focus(); return; }
     const ins = v('inlineInsRate');
-    fetch(SHEET_URL, { method: 'POST', body: JSON.stringify({
+    if (SHEET_URL) fetch(SHEET_URL, { method: 'POST', body: JSON.stringify({
       calcLead: true,
       name: document.getElementById('inlineName').value.trim(),
       shop: document.getElementById('inlineShop').value.trim(),
@@ -416,7 +417,8 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-inner-spin-button,in
       doorRate: door.toFixed(2), insuranceRate: ins > 0 ? ins.toFixed(2) : '0',
       diff: ins > 0 ? (door - ins).toFixed(2) : '0',
       procDenials: document.getElementById('inlineProc').value,
-      avgSeverity: v('inlineSev') > 0 ? v('inlineSev').toFixed(0) : ''
+      avgSeverity: v('inlineSev') > 0 ? v('inlineSev').toFixed(0) : '',
+      breakEven: baseRate.toFixed(2), monthlyCosts: monthly.toFixed(0), billableHours: Math.round(hours)
     })}).catch(() => {});
     unlocked = true;
     try { localStorage.setItem('aequusCalcEmail','1'); } catch (err) {}
@@ -425,28 +427,17 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-inner-spin-button,in
     document.getElementById('results').scrollIntoView({behavior:'smooth', block:'start'});
   });
 
-  // National averages: published as averages only.
-  const REGIONS = {Northeast:'CT ME MA NH NJ NY PA RI VT', Southeast:'AL AR FL GA KY LA MD MS NC SC TN VA WV DE', Midwest:'IL IN IA KS MI MN MO NE ND OH SD WI', Southwest:'AZ NM OK TX', West:'AK CA CO HI ID MT NV OR UT WA WY'};
-  const region = s => Object.keys(REGIONS).find(r => REGIONS[r].split(' ').includes(s)) || 'Other';
-  const rate = x => parseFloat(String(x||'').replace(/[$\/hr\s,]/g,'')) || 0;
-  const avg = a => a.reduce((x,y) => x+y, 0) / a.length;
-  fetch(SHEET_URL + '?sheet=leads').then(r => r.json()).then(json => {
-    const db = json.data || [];
-    const doors = [], inss = [], diffs = [], byR = {};
-    db.forEach(r => {
-      const d = rate(r['Calculated Door Rate'] || r['Calculated Door']), i = rate(r['Avg Ins Rate'] || r['Avg Insurance Rate']), df = rate(r['Difference']);
-      if (d > 0) { doors.push(d); (byR[region(r['State'])] ||= []).push(d); }
-      if (i > 0) inss.push(i);
-      if (df) diffs.push(Math.abs(df));
-    });
-    if (!doors.length) { set('nat_count','No submissions yet'); return; }
-    set('nat_avg', money(avg(doors)) + '/hr');
-    set('nat_count', 'Average door rate from ' + doors.length + ' shop' + (doors.length === 1 ? '' : 's'));
-    set('nat_ins_avg', inss.length ? money(avg(inss)) + '/hr' : '--');
-    set('nat_gap', diffs.length ? money(avg(diffs)) + '/hr' : '--');
-    document.getElementById('regBody').innerHTML = Object.keys(byR).sort().map(rg =>
-      `<tr><td>${esc(rg)}</td><td>${esc(money(avg(byR[rg])))}/hr</td><td>${byR[rg].length}</td></tr>`).join('');
-    document.getElementById('regTableWrap').hidden = false;
+  // National averages: the script returns averages only, never names or emails.
+  if (!SHEET_URL) set('nat_count', 'Averages coming soon');
+  else fetch(SHEET_URL).then(r => r.json()).then(j => {
+    if (!j.count) { set('nat_count', 'No submissions yet'); return; }
+    set('nat_avg', money(j.avgDoor) + '/hr');
+    set('nat_count', 'Average door rate from ' + j.count + ' shop' + (j.count === 1 ? '' : 's'));
+    set('nat_ins_avg', j.avgIns != null ? money(j.avgIns) + '/hr' : '--');
+    set('nat_gap', j.avgGap != null ? money(j.avgGap) + '/hr' : '--');
+    document.getElementById('regBody').innerHTML = (j.regions || []).map(r =>
+      `<tr><td>${esc(r.region)}</td><td>${esc(money(+r.avg))}/hr</td><td>${+r.count}</td></tr>`).join('');
+    document.getElementById('regTableWrap').hidden = !(j.regions || []).length;
   }).catch(() => set('nat_count', 'Averages could not load right now'));
 
   calc();
