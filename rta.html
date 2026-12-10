@@ -334,6 +334,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--co);outline:none;box-
       btn.disabled = false; btn.textContent = 'Send for review';
     }
   });
+  if (location.hash === '#refer') { sel.value = 'Shop referral'; sync(); document.getElementById('start').scrollIntoView(); }
   sync();
 }
 </script>
