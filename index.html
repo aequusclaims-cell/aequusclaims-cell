@@ -295,7 +295,7 @@ p{margin:0 0 1em;max-width:66ch}a{color:var(--co)}
     <p>You did the repair right and documented it. The insurer still cut the bill, and now you're stuck choosing between eating the difference or chasing your customer for it. Appraisal is the third option.</p>
     <p>The appraisal clause belongs to your customer, not the shop, so your job is simple: tell them it exists and send them to me. I handle the rest and keep you posted.</p>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
-      <a class="btn" href="#contact" data-case="shop">Refer a customer</a>
+      <a class="btn" href="/shop">Send me a claim</a>
       <a class="btn ghost" href="tel:+19729980189">Call Oscar: 972-998-0189</a>
       <a class="btn ghost" href="estimating">Estimating checklist</a>
       <a class="btn ghost" href="calculator.html">Door rate calculator</a>
@@ -407,7 +407,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--co);outline:none;box-
 {
   // Google Apps Script web app: saves files to Drive, logs to the Intake sheet, emails oscar@aequusclaims.com.
   // Paste the Web app URL between the quotes. Until then the form uses Formspree.
-  const GOOGLE_INTAKE_URL = 'https://script.google.com/macros/s/AKfycby9lkJwRh0zfRHivDKOsVJx3VukZwf3jl-QA9YLTBaNbZ4pWJd8avODlT8o58gm6vtvRA/exec';
+  const GOOGLE_INTAKE_URL = 'https://script.google.com/macros/s/AKfycbxdQNRo6g4BgZycG3Y8rl37ws3M4WlO5-n4q9oHuapD-QyGUoSpWUYyGJc8ZVr4WjkO/exec';
   const FORMSPREE_URL = 'https://formspree.io/f/mbgylvej';
   const MAX_TOTAL_MB = 25;
   const form = document.getElementById('intake');
@@ -415,7 +415,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--co);outline:none;box-
   const sel = document.getElementById('case');
   const map = {repair:'Repair dispute', acv:'Total loss ACV', shop:'Shop referral'};
   const sync = () => form.classList.toggle('shop', sel.value === 'Shop referral');
-  sel.addEventListener('change', sync);
+  // Shops use one page for every claim.
+  sel.addEventListener('change', () => { if (sel.value === 'Shop referral') location.href = '/shop'; else sync(); });
   document.querySelectorAll('[data-case]').forEach(a => a.addEventListener('click', () => { sel.value = map[a.dataset.case]; sync(); }));
   const fallback = 'Your request could not be sent from this page. Call or text 972-998-0189, or email oscar@aequusclaims.com with your estimate attached.';
   const boxes = [['files','Insurance estimate'],['files2','Shop estimate'],['files3','Other']];

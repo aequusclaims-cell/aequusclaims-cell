@@ -1,0 +1,29 @@
+{
+  "name": "Short-Pay Help",
+  "short_name": "Short-Pay",
+  "description": "Send Aequus Claims a short-paid repair claim in about two minutes.",
+  "id": "/shop",
+  "start_url": "/shop",
+  "scope": "/shop",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1240e0",
+  "icons": [
+    {
+      "src": "/aequus-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/aequus-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/aequus-icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
