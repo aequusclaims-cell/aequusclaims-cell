@@ -159,15 +159,32 @@ p{margin:0 0 1em;max-width:66ch}a{color:var(--co)}
 @media(max-width:640px){.stats{grid-template-columns:1fr}}
 </style>
 <section class="band results" id="results"><div class="wrap">
-  <h2>2026 results</h2>
-  <p>Every settled repair and total loss appraisal file I handled in 2026.</p>
+  <h2 id="liveTitle">Live results: claims closed in the last 90 days</h2>
+  <p>Real results from every repair and total loss appraisal file I settled in the last <span id="liveDays">90</span> days, pulled from my claim records and updated daily.</p>
   <div class="stats">
-    <div><b>$11,176</b><span>Average increase per settled file</span></div>
-    <div><b>+124%</b><span>Awards over the insurer's final offer, all files combined</span></div>
-    <div><b>97%</b><span>Of the shop's documented repair cost paid</span></div>
+    <div><b id="liveIncrease">$11,869</b><span>Average increase per settled file</span></div>
+    <div><b id="liveOver">+138%</b><span>Awards over the insurer's final offer, all files combined</span></div>
+    <div><b id="liveShop">97%</b><span>Of the shop's documented repair cost paid</span></div>
   </div>
-  <p class="fine2">Average of 83 days from the insurer naming its appraiser to settlement. Past results don't guarantee the outcome of any future claim.</p>
+  <p class="fine2">Based on <span id="liveFiles">20</span> settled files, as of <span id="liveAsOf">December 20, 2026</span>. Average of <span id="liveSettle">83</span> days from the insurer naming its appraiser to settlement. Past results don't guarantee the outcome of any future claim.</p>
 </div></section>
+<script>
+(function () {
+  var URL = 'https://script.google.com/macros/s/AKfycbxdQNRo6g4BgZycG3Y8rl37ws3M4WlO5-n4q9oHuapD-QyGUoSpWUYyGJc8ZVr4WjkO/exec?results=1';
+  function set(id, t) { var el = document.getElementById(id); if (el && t != null) el.textContent = t; }
+  fetch(URL).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d || !d.files) return;
+    if (d.days !== 90) set('liveTitle', 'Live results: claims closed in the last ' + d.days + ' days');
+    set('liveDays', d.days);
+    if (d.avgIncrease != null) set('liveIncrease', '$' + d.avgIncrease.toLocaleString('en-US'));
+    if (d.pctOver != null) set('liveOver', (d.pctOver >= 0 ? '+' : '') + d.pctOver + '%');
+    if (d.pctShop != null) set('liveShop', d.pctShop + '%');
+    set('liveFiles', d.files);
+    set('liveAsOf', d.asOf);
+    if (d.daysToSettle != null) set('liveSettle', d.daysToSettle);
+  }).catch(function () {});
+})();
+</script>
 
 <section class="band" id="repair"><div class="wrap svc">
   <div>
