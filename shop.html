@@ -52,6 +52,8 @@ input[type=text],input[type=tel],input[type=email],textarea{font:16px Inter,sans
 #done{display:none}#done h1{margin-bottom:12px}#done .btn{margin:22px 0 12px}
 #done button{background:none;border:0;padding:12px 0;font:600 16px Inter,sans-serif;color:var(--co);text-decoration:underline;cursor:pointer}
 @media(max-width:520px){fieldset{grid-template-columns:1fr}}
+.opt{font-weight:400;opacity:.7;font-size:.9em}
+.backup{margin-top:10px}
 </style>
 </head>
 <body>
@@ -62,7 +64,7 @@ input[type=text],input[type=tel],input[type=email],textarea{font:16px Inter,sans
   <p class="lede">It takes about two minutes. As soon as you send it, you get a link to upload your photos and documents.</p>
   <button type="button" id="install"><img src="/aequus-icon-192.png" alt="">Add this page to my desktop</button>
   <form id="claim" novalidate>
-    <fieldset><legend>1. Add both estimates</legend>
+    <fieldset><legend>1. Add the estimates <span class="opt">(optional here, you can also add them with your upload link)</span></legend>
       <label class="drop" id="d1"><b>Insurer's estimate</b><span data-empty="Tap to choose, or drop it here">Tap to choose, or drop it here</span><input type="file" id="ins" multiple accept=".pdf,image/*"></label>
       <label class="drop" id="d2"><b>Your estimate</b><span data-empty="Tap to choose, or drop it here">Tap to choose, or drop it here</span><input type="file" id="est" multiple accept=".pdf,image/*"></label>
       <p class="hint w">PDF or photos, up to 10 files and 25 MB total.</p>
@@ -71,8 +73,10 @@ input[type=text],input[type=tel],input[type=email],textarea{font:16px Inter,sans
       <div class="f w"><label for="name">Customer's name</label><input type="text" id="name" autocomplete="off"></div>
       <div class="f"><label for="phone">Customer's phone</label><input type="tel" id="phone" autocomplete="off"></div>
       <div class="f"><label for="email">Customer's email</label><input type="email" id="email" autocomplete="off"></div>
-      <div class="f"><label for="carrier">Insurance company</label><input type="text" id="carrier" autocomplete="off"></div>
       <div class="f"><label for="claimno">Claim number</label><input type="text" id="claimno" autocomplete="off"></div>
+      <div class="f"><label for="carrier">Insurance company <span class="opt">(optional)</span></label><input type="text" id="carrier" autocomplete="off"></div>
+      <div class="f"><label for="vehicle">Year, make and model</label><input type="text" id="vehicle" autocomplete="off" placeholder="e.g. 2022 Toyota Camry"></div>
+      <div class="f"><label for="vin">VIN</label><input type="text" id="vin" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
     </fieldset>
     <fieldset><legend>3. Your shop</legend>
       <div class="f"><label for="shop">Shop name</label><input type="text" id="shop" autocomplete="organization"></div>
@@ -83,6 +87,7 @@ input[type=text],input[type=tel],input[type=email],textarea{font:16px Inter,sans
     <div style="position:absolute;left:-9999px" aria-hidden="true"><label for="website">Leave this blank</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
     <p class="status" id="status" role="alert"></p>
     <button class="btn" type="submit">Send claim</button>
+    <p class="hint backup">Trouble sending? Text or call 972-998-0189, or email the estimate to <a href="mailto:oscar@aequusclaims.com">oscar@aequusclaims.com</a>.</p>
   </form>
 </div>
 <div id="done" tabindex="-1">
@@ -96,6 +101,7 @@ input[type=text],input[type=tel],input[type=email],textarea{font:16px Inter,sans
 <script>
 {
   const INTAKE_URL = 'https://script.google.com/macros/s/AKfycbxdQNRo6g4BgZycG3Y8rl37ws3M4WlO5-n4q9oHuapD-QyGUoSpWUYyGJc8ZVr4WjkO/exec';
+  const BACKUP_URL = 'https://formspree.io/f/mbgylvej';
   const MAX_MB = 25, $ = id => document.getElementById(id);
   const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   const fillShop = () => { $('shop').value = store.get('aq_shop'); $('shopemail').value = store.get('aq_shopemail'); };
@@ -121,9 +127,7 @@ input[type=text],input[type=tel],input[type=email],textarea{font:16px Inter,sans
     e.preventDefault();
     $('status').textContent = '';
     const val = id => $(id).value.trim();
-    if (!$('ins').files.length) return fail("Add the insurer's estimate.", $('ins'), $('d1'));
-    if (!$('est').files.length) return fail('Add your estimate.', $('est'), $('d2'));
-    for (const [id, what] of [['name', "customer's name"], ['phone', "customer's phone"], ['email', "customer's email"], ['carrier', 'insurance company'], ['claimno', 'claim number'], ['shop', 'shop name'], ['shopemail', 'email for the upload link']])
+    for (const [id, what] of [['name', "customer's name"], ['phone', "customer's phone"], ['email', "customer's email"], ['claimno', 'claim number'], ['vehicle', 'year, make and model'], ['vin', 'VIN'], ['shop', 'shop name'], ['shopemail', 'email for the upload link']])
       if (!val(id)) return fail('Add the ' + what + '.', $(id));
     for (const id of ['email', 'shopemail']) if (!isMail(val(id))) return fail('Check this email address.', $(id));
     if (!$('ok').checked) return fail('Check the box to confirm the policy and the customer\'s OK.', $('ok'));
@@ -133,8 +137,9 @@ input[type=text],input[type=tel],input[type=email],textarea{font:16px Inter,sans
     if (mb > MAX_MB) return fail('These files add up to ' + mb.toFixed(1) + ' MB. Keep them under ' + MAX_MB + ' MB here, and upload the rest with your link.');
 
     const btn = $('claim').querySelector('.btn'); btn.disabled = true; btn.textContent = 'Sending…';
+    let data = null;
     try {
-      const data = { case_type: 'Shop referral', name: val('name'), phone: val('phone'), email: val('email'), carrier: val('carrier'), claim_number: val('claimno'), shop_name: val('shop'), shop_email: val('shopemail'), website: $('website').value };
+      data = { case_type: 'Shop referral', name: val('name'), phone: val('phone'), email: val('email'), carrier: val('carrier'), claim_number: val('claimno'), vehicle: val('vehicle'), vin: val('vin').toUpperCase(), shop_name: val('shop'), shop_email: val('shopemail'), website: $('website').value };
       data.files = await Promise.all(picked.map(async p => ({ name: p.f.name, type: p.f.type, group: p.group, data: await b64(p.f) })));
       const r = await fetch(INTAKE_URL, { method: 'POST', body: JSON.stringify(data) });
       const j = await r.json();
@@ -148,7 +153,24 @@ input[type=text],input[type=tel],input[type=email],textarea{font:16px Inter,sans
       $('mailed').textContent = link && j.emailed ? 'We also emailed this link to ' + data.shop_email + ', so you can add files later.' : link ? 'Save this link if you plan to add files later.' : '';
       $('start').style.display = 'none'; $('done').style.display = 'block'; $('done').focus(); scrollTo(0, 0);
     } catch (err) {
-      fail('The claim did not go through. Your entries are still here, so please try again. If it fails twice, call or text 972-998-0189.');
+      // Backup: if the main system is down, send the typed details (no files) to Oscar by email.
+      let saved = false;
+      if (data && !data.website) {
+        try {
+          const t = Object.assign({}, data); delete t.files; delete t.website;
+          t._subject = 'BACKUP claim from website (main form failed): ' + t.name + ' - ' + t.claim_number;
+          const r2 = await fetch(BACKUP_URL, { method: 'POST', body: JSON.stringify(t), headers: { 'Content-Type': 'application/json', Accept: 'application/json' } });
+          saved = r2.ok;
+        } catch (e2) {}
+      }
+      if (saved) {
+        store.set('aq_shop', data.shop_name); store.set('aq_shopemail', data.shop_email);
+        $('next').textContent = 'Oscar has the claim details. He will email your upload link to ' + data.shop_email + ' so you can send the estimates and photos.';
+        $('up').style.display = 'none'; $('mailed').textContent = '';
+        $('start').style.display = 'none'; $('done').style.display = 'block'; $('done').focus(); scrollTo(0, 0);
+      } else {
+        fail('The claim did not go through. Your entries are still here, so please try again. If it fails twice, call or text 972-998-0189.');
+      }
     }
     btn.disabled = false; btn.textContent = 'Send claim';
   });
