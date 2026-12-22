@@ -54,6 +54,7 @@ input[type=text],input[type=tel],input[type=email],textarea{font:16px Inter,sans
 @media(max-width:520px){fieldset{grid-template-columns:1fr}}
 .opt{font-weight:400;opacity:.7;font-size:.9em}
 .backup{margin-top:10px}
+.gd{grid-column:1/-1;border:2px solid #e0a800;background:#fff7d6;color:#111;padding:12px 14px;border-radius:6px;margin:10px 0;font-size:15px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -68,6 +69,7 @@ input[type=text],input[type=tel],input[type=email],textarea{font:16px Inter,sans
       <label class="drop" id="d1"><b>Insurer's estimate</b><span data-empty="Tap to choose, or drop it here">Tap to choose, or drop it here</span><input type="file" id="ins" multiple accept=".pdf,image/*"></label>
       <label class="drop" id="d2"><b>Your estimate</b><span data-empty="Tap to choose, or drop it here">Tap to choose, or drop it here</span><input type="file" id="est" multiple accept=".pdf,image/*"></label>
       <p class="hint w">PDF or photos, up to 10 files and 25 MB total.</p>
+      <div class="gd"><b>Use Google Drive?</b> Please don't send a Drive link. In Google Drive, right-click the folder and choose <b>Download</b>. Drive saves it as one .zip file. Upload that .zip with the upload link you get after you send this.</div>
     </fieldset>
     <fieldset><legend>2. Your customer</legend>
       <div class="f w"><label for="name">Customer's name</label><input type="text" id="name" autocomplete="off"></div>
@@ -93,6 +95,7 @@ input[type=text],input[type=tel],input[type=email],textarea{font:16px Inter,sans
 <div id="done" tabindex="-1">
   <h1>We have your claim</h1>
   <p id="next"></p>
+  <div class="gd"><b>Use Google Drive?</b> Please don't send a Drive link. In Google Drive, right-click the folder and choose <b>Download</b>. Drive saves it as one .zip file. Upload that .zip with the button below.</div>
   <a class="btn" id="up" target="_blank" rel="noopener">Upload photos and documents</a>
   <p class="hint" id="mailed"></p>
   <button type="button" id="again">Send another claim</button>
