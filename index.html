@@ -391,8 +391,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--co);outline:none;box-
     <div class="f"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
     <div class="f"><label for="state">State</label><input id="state" name="state" autocomplete="address-level1" placeholder="e.g. Texas"></div>
     <div class="f"><label for="carrier">Insurance company</label><input id="carrier" name="carrier"></div>
-    <div class="f"><label for="vehicle">Vehicle</label><input id="vehicle" name="vehicle" placeholder="Year, make, model"></div>
-    <div class="f"><label for="claim">Claim number</label><input id="claim" name="claim_number"></div>
+    <div class="f"><label for="vehicle">Vehicle</label><input id="vehicle" name="vehicle" placeholder="Year, make, model" required></div>
+    <div class="f"><label for="vin">VIN</label><input id="vin" name="vin" autocapitalize="characters" spellcheck="false" required></div>
+    <div class="f"><label for="claim">Claim number</label><input id="claim" name="claim_number" required></div>
     <div class="f"><label for="adjemail">Adjuster's email</label><input id="adjemail" name="adjuster_email" type="email"></div>
     <div class="f w"><label for="shopemail">Repair shop's email <span class="hint">If a shop has the vehicle</span></label><input id="shopemail" name="shop_email" type="email"></div>
     <div class="f"><label for="files">Insurance estimate or valuation</label><input id="files" name="insurance_estimate" type="file" multiple accept=".pdf,image/*"></div>
@@ -402,6 +403,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--co);outline:none;box-
     <div class="f w"><label for="msg">What happened?</label><textarea id="msg" name="message" placeholder="What the insurer offered, what the shop billed, and anything they told you."></textarea></div>
     <div style="position:absolute;left:-9999px" aria-hidden="true"><label for="website">Leave this blank</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
     <button class="btn" type="submit" style="grid-column:1/-1">Send for review</button>
+    <p class="hint f w" style="margin:0">Trouble sending? Text or call 972-998-0189, or email your estimate to <a href="mailto:oscar@aequusclaims.com">oscar@aequusclaims.com</a>.</p>
     <p class="status" id="status" role="status" aria-live="polite"></p>
   </form>
 </div></section>
@@ -441,8 +443,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--co);outline:none;box-
   form.addEventListener('submit', async e => {
     e.preventDefault();
     status.className = 'status'; status.textContent = '';
-    const missing = ['name','phone','email'].filter(id => !document.getElementById(id).value.trim());
-    if (missing.length) { status.className = 'status err'; status.textContent = 'Add your name, phone and email so I can reach you.'; document.getElementById(missing[0]).focus(); return; }
+    const need = [['name','your name'],['phone','your phone'],['email','your email'],['vehicle','the year, make and model'],['vin','the VIN'],['claim','the claim number']];
+    const miss = need.find(([id]) => !document.getElementById(id).value.trim());
+    if (miss) { status.className = 'status err'; status.textContent = 'Add ' + miss[1] + '. If you don\'t have it handy, it is on your insurance estimate.'; document.getElementById(miss[0]).focus(); return; }
     const picked = boxes.flatMap(([id, group]) => Array.from(document.getElementById(id).files).map(f => ({f, group})));
     if (picked.length > 10) { status.className = 'status err'; status.textContent = 'Attach up to 10 files. Email any extras to oscar@aequusclaims.com.'; return; }
     const totalMB = picked.reduce((n, p) => n + p.f.size, 0) / 1048576;
@@ -465,6 +468,19 @@ input:focus,select:focus,textarea:focus{border-color:var(--co);outline:none;box-
       status.className = 'status ok'; status.textContent = 'Sent. I\'ll review it and get back to you, usually within one business day.';
       btn.textContent = 'Sent';
     } catch (err) {
+      // Backup: if the main system is down, send the typed details (no files) to Oscar by email.
+      try {
+        const fd = new FormData(form);
+        ['insurance_estimate','shop_estimate','other_documents'].forEach(k => fd.delete(k));
+        if (fd.get('website')) throw 0;
+        fd.append('_subject', 'BACKUP request from website (main form failed): ' + document.getElementById('name').value.trim());
+        const r2 = await fetch(FORMSPREE_URL, { method: 'POST', body: fd, headers: { Accept: 'application/json' } });
+        if (r2.ok) {
+          form.reset(); sync();
+          status.className = 'status ok'; status.textContent = 'Sent. Your files did not upload, so please email them to oscar@aequusclaims.com. I\'ll get back to you within one business day.';
+          btn.textContent = 'Sent'; return;
+        }
+      } catch (e2) {}
       status.className = 'status err'; status.textContent = fallback;
       btn.disabled = false; btn.textContent = 'Send for review';
     }
