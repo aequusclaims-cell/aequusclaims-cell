@@ -50,15 +50,28 @@ p{margin:0 0 1em;max-width:66ch}a{color:var(--co)}
 .cshort{display:none}
 .nav{flex-wrap:nowrap}
 .nav a{white-space:nowrap}
-@media(max-width:1279px){.nav{display:none}}
+@media(max-width:1459px){.nav{display:none}}
+.mnav{display:none;position:relative}
+.mnav summary{list-style:none;cursor:pointer;color:#fff;font:600 16px "Space Grotesk",sans-serif;border:2px solid rgba(255,255,255,.6);padding:8px 14px;border-radius:6px;white-space:nowrap}
+.mnav summary::-webkit-details-marker{display:none}
+.mnav[open] summary{background:rgba(255,255,255,.14)}
+.mnav div{position:absolute;right:0;top:calc(100% + 8px);background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 40px -18px rgba(0,0,0,.45);padding:8px;min-width:220px;display:grid}
+.mnav div a{color:var(--ink);text-decoration:none;padding:11px 12px;border-radius:6px;font-weight:500}
+.mnav div a:hover{background:var(--zone)}
+@media(max-width:1459px){.mnav{display:block}}
+@media(max-width:520px){.mnav summary{font-size:15px;padding:7px 10px}.top .wrap{gap:10px}}
+@media(max-width:640px){.cfull{display:none}.cshort{display:inline}.logo>span:last-child{white-space:normal}}
+@media(max-width:430px){.nm small{display:none!important}}
+
 @media(max-width:440px){.cfull{display:none}.cshort{display:inline}.logo>span:last-child{white-space:normal}.nm small{font-size:11.5px!important;line-height:1.25}}
 @media(max-width:520px){.logo{font-size:17px;gap:8px}.logo .mark{height:26px}.call{font-size:15px;padding:7px 10px}}
 </style>
 <header class="top"><div class="wrap">
   <a class="logo" href="#home" aria-label="Aequus Claims home"><span class="mark" aria-hidden="true"></span><span class="nm">Aequus Claims<small>Advocates for fair and just claims reimbursement</small></span></a>
   <nav class="nav" aria-label="Main">
-    <a href="#repair">Repair disputes</a><a href="#total-loss">Total loss</a><a href="#how">How it works</a><a href="#about">About</a><a href="#shops">For shops</a><a href="estimating">Estimating</a><a href="#faq">FAQ</a>
+    <a href="#repair">Repair disputes</a><a href="#total-loss">Total loss</a><a href="#how">How it works</a><a href="#about">About</a><a href="#shops">For shops</a><a href="estimating">Estimating</a><a href="articles/index.html">Articles</a><a href="#faq">FAQ</a>
   </nav>
+  <details class="mnav"><summary>Menu</summary><div><a href="#repair">Repair disputes</a><a href="#total-loss">Total loss</a><a href="#how">How it works</a><a href="#about">About</a><a href="#shops">For shops</a><a href="estimating">Estimating</a><a href="articles/index.html">Articles</a><a href="#faq">FAQ</a></div></details>
   <a class="call" href="tel:+19729980189" aria-label="Call 972-998-0189"><span class="cfull">972-998-0189</span><span class="cshort">Call</span></a>
 </div></header>
 
@@ -418,7 +431,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--co);outline:none;box-
 </style>
 <footer class="foot"><div class="wrap">
   <div><b><span class="mark" aria-hidden="true"></span>Aequus Claims</b><p>Independent auto appraisal for policyholders. Repair disputes and total loss value.</p><p class="motto">Fairness is not our mission. It is our standard.</p></div>
-  <div><p><a href="tel:+19729980189">972-998-0189</a><br><a href="mailto:oscar@aequusclaims.com">oscar@aequusclaims.com</a><br><a href="estimating">Estimating checklist for shops</a><br><a href="calculator.html">Door rate calculator for shops</a></p></div>
+  <div><p><a href="tel:+19729980189">972-998-0189</a><br><a href="mailto:oscar@aequusclaims.com">oscar@aequusclaims.com</a><br><a href="articles/index.html">Articles</a><br><a href="estimating">Estimating checklist for shops</a><br><a href="calculator.html">Door rate calculator for shops</a></p></div>
   <p style="flex-basis:100%">Aequus Claims is not a law firm and does not give legal advice. Appraisal rights depend on your policy's wording and your state's law. © 2026 Aequus Claims.</p>
 </div></footer>
 
